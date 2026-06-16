@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Admin - Support Chat</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --ios-blue: #007AFF;
+      --ios-red: #FF3B30;
+      --ios-green: #34C759;
+      --ios-gray: #E9E9EB;
+      --ios-dark-gray: #8E8E93;
+      --ios-bg: #F2F2F7;
+      --ios-text: #1C1C1E;
+      --ios-subtext: #8E8E93;
+      --ios-separator: #C6C6C8;
+      --ios-grouped-bg: #FFFFFF;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ios-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      --ios-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background: var(--ios-bg);
+      color: var(--ios-text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ==================== NAV ==================== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding-top: var(--safe-top);
+      background: rgba(249, 249, 249, 0.94);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--ios-separator);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      height: 44px;
+      padding: 0 16px;
+      position: relative;
+    }
+
+    .nav-back {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--ios-blue);
+      font-size: 17px;
+      cursor: pointer;
+      padding: 4px 8px 4px 0;
+      font-family: inherit;
+      flex-shrink: 0;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .nav-back.show {
+      display: flex;
+    }
+
+    .nav-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      flex: 1;
+      text-align: center;
+    }
+
+    .nav-right {
+      font-size: 15px;
+      color: var(--ios-subtext);
+      flex-shrink: 0;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: 6px;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      padding: 4px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      color: var(--ios-blue);
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .action-btn:active {
+      background: rgba(0, 122, 255, 0.1);
+    }
+
+    .action-btn.danger {
+      color: var(--ios-red);
+    }
+
+    .action-btn.danger:active {
+      background: rgba(255, 59, 48, 0.1);
+    }
+
+    /* ==================== SPLIT VIEW ==================== */
+    .app-container {
+      display: flex;
+      height: 100%;
+      padding-top: calc(var(--safe-top) + 44px);
+    }
+
+    /* ==================== USER LIST ==================== */
+    .user-list-panel {
+      width: 100%;
+      min-width: 0;
+      background: var(--ios-grouped-bg);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .user-list-panel.hidden {
+      display: none;
+    }
+
+    .search-bar {
+      padding: 8px 16px;
+      background: var(--ios-bg);
+    }
+
+    .search-input {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      background: #E4E4E8;
+      padding: 9px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--ios-text);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--ios-subtext);
+    }
+
+    .list-section-header {
+      padding: 14px 16px 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ios-subtext);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .user-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-bottom: 0.5px solid var(--ios-separator);
+      position: relative;
+    }
+
+    .user-item:active {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .user-item.unread {
+      background: rgba(0, 122, 255, 0.04);
+    }
+
+    .user-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--ios-blue);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .online-indicator {
+      position: absolute;
+      bottom: 1px;
+      right: 1px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2.5px solid white;
+    }
+
+    .online-indicator.online {
+      background: var(--ios-green);
+    }
+
+    .online-indicator.offline {
+      background: var(--ios-dark-gray);
+    }
+
+    .user-info {
+      flex: 1;
+      margin-left: 14px;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .user-name .badge {
+      font-size: 11px;
+      background: var(--ios-blue);
+      color: white;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+
+    .user-name .badge.new {
+      background: var(--ios-red);
+    }
+
+    .user-name .badge.blocked {
+      background: var(--ios-dark-gray);
+    }
+
+    .user-item.blocked {
+      opacity: 0.55;
+    }
+
+    .user-email {
+      font-size: 12px;
+      color: var(--ios-subtext);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-preview {
+      font-size: 14px;
+      color: var(--ios-subtext);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-time {
+      font-size: 12px;
+      color: var(--ios-subtext);
+      flex-shrink: 0;
+      align-self: flex-start;
+      margin-left: 8px;
+    }
+
+    .no-users {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--ios-subtext);
+    }
+
+    .no-users .icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    /* ==================== CHAT VIEW ==================== */
+    .chat-panel {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      background: var(--ios-bg);
+      min-width: 0;
+    }
+
+    .chat-panel.show {
+      display: flex;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 16px;
+    }
+
+    .admin-chat-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .message {
+      max-width: 78%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 16px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      will-change: transform, opacity;
+    }
+
+    .message.user {
+      align-self: flex-start;
+      background: var(--ios-green);
+      color: white;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.admin {
+      align-self: flex-end;
+      background: var(--ios-blue);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message img {
+      max-width: 100%;
+      border-radius: 12px;
+      display: block;
+      margin: -2px 0;
+    }
+
+    .message .time {
+      font-size: 11px;
+      opacity: 0.7;
+      margin-top: 4px;
+      display: block;
+      text-align: right;
+    }
+
+    .message.user .time,
+    .message.admin .time {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .message.animate-in {
+      animation: iosMsgIn 0.35s var(--ios-ease) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes iosMsgIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .no-chat-selected {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--ios-subtext);
+      text-align: center;
+      padding: 40px;
+    }
+
+    .no-chat-selected .icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+    }
+
+    .no-chat-selected h3 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ios-text);
+      margin-bottom: 4px;
+    }
+
+    .no-chat-selected p {
+      font-size: 15px;
+    }
+
+    .chat-empty {
+      text-align: center;
+      padding: 40px;
+      color: var(--ios-subtext);
+      font-size: 14px;
+    }
+
+    /* ==================== ADMIN INPUT ==================== */
+    .input-bar {
+      border-top: 0.5px solid var(--ios-separator);
+      background: rgba(249, 249, 249, 0.94);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .input-inner {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 8px 12px;
+      min-height: 52px;
+    }
+
+    .admin-text-input {
+      flex: 1;
+      border: none;
+      border-radius: 20px;
+      background: var(--ios-bg);
+      padding: 10px 16px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--ios-text);
+      outline: none;
+      max-height: 100px;
+      resize: none;
+      line-height: 1.4;
+    }
+
+    .admin-text-input::placeholder {
+      color: var(--ios-subtext);
+    }
+
+    .admin-send-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: var(--ios-blue);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      color: white;
+      font-size: 16px;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .admin-send-btn:active {
+      opacity: 0.7;
+      transform: scale(0.92);
+    }
+
+    .admin-send-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* ==================== IMAGE PREVIEW ==================== */
+    .image-preview {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 0;
+    }
+
+    .image-preview.active {
+      display: flex;
+    }
+
+    .image-preview img {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .image-preview .remove-img {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ios-dark-gray);
+      color: white;
+      border: none;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==================== ATTACH BUTTON ==================== */
+    .attach-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .attach-btn:active {
+      opacity: 0.6;
+    }
+
+    /* ==================== CALL BUTTON ==================== */
+    .call-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .call-btn:active {
+      opacity: 0.6;
+    }
+
+    .call-btn.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* ==================== CALL UI ==================== */
+    .call-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 300;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .call-overlay.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .call-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 600;
+      color: white;
+      margin-bottom: 16px;
+    }
+
+    .call-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 4px;
+    }
+
+    .call-status-text {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-bottom: 40px;
+    }
+
+    .call-timer {
+      font-size: 48px;
+      font-weight: 300;
+      color: white;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 40px;
+      letter-spacing: 2px;
+    }
+
+    .call-actions {
+      display: flex;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .call-action-btn {
+      width: 64px;
+      height: 64px;
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .call-action-btn:active {
+      transform: scale(0.92);
+    }
+
+    .call-action-btn.accept {
+      background: var(--ios-green);
+      color: white;
+    }
+
+    .call-action-btn.reject {
+      background: var(--ios-red);
+      color: white;
+    }
+
+    .call-action-btn.end {
+      background: var(--ios-red);
+      color: white;
+    }
+
+    .call-action-btn.cancel {
+      background: #555;
+      color: white;
+    }
+
+    /* ==================== SCROLLBAR ==================== */
+    .user-list-panel::-webkit-scrollbar,
+    .chat-messages::-webkit-scrollbar {
+      width: 4px;
+    }
+    .user-list-panel::-webkit-scrollbar-track,
+    .chat-messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .user-list-panel::-webkit-scrollbar-thumb,
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--ios-separator);
+      border-radius: 4px;
+    }
+
+    /* Mobile-only: single view */
+    .user-list-panel.hidden {
+      display: none;
+    }
+
+    /* Tablet / Desktop: split view */
+    @media (min-width: 768px) {
+      .app-container {
+        flex-direction: row;
+      }
+
+      .user-list-panel {
+        width: 320px;
+        border-right: 0.5px solid var(--ios-separator);
+        flex-shrink: 0;
+      }
+
+      .user-list-panel.hidden {
+        display: flex;
+      }
+
+      .chat-panel {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .nav-back {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navigation -->
+  <div class="nav">
+    <div class="nav-inner">
+      <button class="nav-back" id="backBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Users
+      </button>
+      <span class="nav-title" id="navTitle">Users</span>
+      <span class="nav-right" id="navRight"></span>
+      <div class="nav-actions" id="navActions" style="display:none">
+        <button class="action-btn" id="blockBtn">Block</button>
+        <button class="action-btn danger" id="deleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Container -->
+  <div class="app-container">
+    <!-- User List -->
+    <div class="user-list-panel" id="userListPanel">
+      <div class="search-bar">
+        <input class="search-input" id="searchInput" type="text" placeholder="Search users...">
+      </div>
+      <div class="list-section-header" id="sectionHeader">All Users</div>
+      <div id="userList"></div>
+    </div>
+
+    <!-- Chat Panel -->
+    <div class="chat-panel" id="chatPanel">
+      <div class="chat-messages" id="chatMessages">
+        <div class="no-chat-selected" id="noChatSelected">
+          <div class="icon">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--ios-dark-gray)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              <line x1="9" y1="10" x2="15" y2="10"/>
+              <line x1="12" y1="13" x2="15" y2="13"/>
+            </svg>
+          </div>
+          <h3>Select a User</h3>
+          <p>Choose a user from the list to view their chat</p>
+        </div>
+        <div class="admin-chat-container" id="adminChatContainer" style="display:none"></div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-bar" id="inputBar" style="display:none">
+        <div class="image-preview" id="imagePreview">
+          <img id="previewImg" src="" alt="preview">
+          <button class="remove-img" id="removeImg">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <div class="input-inner">
+          <button class="attach-btn" id="attachBtn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ios-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+            </svg>
+          </button>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+          <button class="call-btn" id="callBtn">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ios-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </button>
+          <textarea class="admin-text-input" id="adminTextInput" placeholder="Reply as Support..." rows="1"></textarea>
+          <button class="admin-send-btn" id="adminSendBtn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/>
+              <polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Call Overlay -->
+  <div class="call-overlay" id="callOverlay">
+    <div class="call-avatar" id="callAvatar">U</div>
+    <div class="call-name" id="callName">User</div>
+    <div class="call-status-text" id="callStatusText">Calling...</div>
+    <div class="call-timer" id="callTimer" style="display:none">00:00</div>
+    <div class="call-actions" id="callActions"></div>
+  </div>
+
+  <audio id="remoteAudio" autoplay></audio>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
